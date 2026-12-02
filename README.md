@@ -15,6 +15,12 @@ Flutter UI 组件库与交互预览 APK。
 
 GitHub Actions 运行静态分析、组件测试和 ARM64 Release APK 构建；产物在 Artifacts 中提供。
 
+## Matrix 启动器界面预览
+
+新增独立的 [启动器 UI](lib/launcher_ui/README.md)：竖屏顶部信息、玻璃卡片与底部导航，包含首页、游戏版本、资源与存档、服务器、账号与外观。仅使用演示数据和内存状态。
+
+入口：`lib/launcher_ui/main.dart`。可查看 [界面截图](docs/launcher-preview/README.md)；原有组件展示入口继续保留。
+
 ## 许可
 
 GPL-3.0。第三方版权及许可声明保留在原始源文件和授权文档中。
