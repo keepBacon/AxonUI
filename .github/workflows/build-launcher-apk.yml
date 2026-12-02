@@ -21,9 +21,9 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  LAUNCHER_VERSION: '0.1.0'
+  LAUNCHER_VERSION: '0.2.0'
   LAUNCHER_APP_ID: com.axon.matrixlauncher.preview
-  APK_NAME: Matrix-UI-Preview-0.1.0-arm64.apk
+  APK_NAME: Matrix-UI-Preview-0.2.0-arm64.apk
 
 jobs:
   build:

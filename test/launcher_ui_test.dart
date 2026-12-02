@@ -42,177 +42,189 @@ Future<void> tapVisible(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  test('preview fixtures stay isolated and invalid selections are ignored', () {
-    final first = LauncherPreviewController();
-    final fresh = LauncherPreviewController();
-    addTearDown(first.dispose);
-    addTearDown(fresh.dispose);
-    first.selectVersion('unknown');
-    first.selectAccount('unknown');
-    first.toggleResource('unknown');
-    first.toggleFavoriteServer('unknown');
-    expect(first.currentVersion.id, demoVersions.first.id);
-    expect(first.activeAccount.id, 'alex');
-    expect(first.enabledResourceIds, {'soft-pixels'});
-    expect(first.favoriteServerIds, {'archipelago'});
-    first.addDemoVersion();
-    first.addDemoVersion();
-    first.addDemoAccount('  方块旅行家  ');
-    first.toggleResource('clear-ui');
-    expect(first.versions.length, demoVersions.length + 1);
-    expect(first.activeAccount.name, '方块旅行家');
-    expect(fresh.versions.length, demoVersions.length);
-    expect(fresh.activeAccount.id, 'alex');
-    expect(fresh.enabledResourceIds, {'soft-pixels'});
-  });
+  test(
+    'game selection keeps versions compatible and preview sessions isolated',
+    () {
+      final controller = LauncherPreviewController();
+      final fresh = LauncherPreviewController();
+      addTearDown(controller.dispose);
+      addTearDown(fresh.dispose);
+      controller.selectGame('unknown');
+      controller.selectVersion('bedrock-preview');
+      expect(controller.currentGame.id, 'minecraft');
+      expect(controller.currentVersion.id, 'bedrock-1-21-111');
+      controller.selectGame('minecraft-preview');
+      expect(controller.currentVersion.gameId, controller.currentGame.id);
+      expect(controller.availableVersions.length, 1);
+      controller.previewLaunch();
+      expect(controller.statusTitle, '预览完成');
+      expect(fresh.statusTitle, '未接入');
+      expect(fresh.currentGame.id, 'minecraft');
+      expect(fresh.launchPreviewCount, 0);
+      controller.selectGame('minecraft');
+      expect(controller.currentVersion.gameId, 'minecraft');
+      expect(controller.statusTitle, '未接入');
+    },
+  );
 
-  testWidgets('home reuses Axon dock and launch only opens preview feedback', (
+  testWidgets('minimal start keeps version status and launch above the dock', (
     tester,
   ) async {
     final controller = await openPreview(tester);
-    expect(find.byType(NavigationDock), findsOneWidget);
+    final dock = tester.widget<NavigationDock>(find.byType(NavigationDock));
+    expect(dock.destinations.map((item) => item.label), [
+      '启动',
+      '管理',
+      '动态',
+      '设置',
+    ]);
     expect(
       tester
           .widget<Text>(find.byKey(const ValueKey('selected-version-label')))
           .data,
       controller.currentVersion.label,
     );
+    expect(find.text('未接入'), findsOneWidget);
+    expect(find.text('探索你的游戏'), findsNothing);
+    expect(find.text('资源与存档'), findsNothing);
+    final launch = tester.getRect(find.byKey(const ValueKey('launch-button')));
+    final navigation = tester.getRect(find.byType(NavigationDock));
+    expect(launch.bottom, lessThanOrEqualTo(navigation.top));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('launch feedback records a clearly labelled demo session', (
+    tester,
+  ) async {
+    final controller = await openPreview(tester);
     await tapVisible(tester, find.byKey(const ValueKey('launch-button')));
+    expect(controller.launchPreviewCount, 1);
+    expect(controller.statusTitle, '预览完成');
+    expect(find.text('启动预览'), findsOneWidget);
     expect(
       find.byKey(const ValueKey('launch-preview-disclaimer')),
       findsOneWidget,
     );
-    expect(find.text('启动预览'), findsOneWidget);
-    expect(controller.currentVersion.id, demoVersions.first.id);
-    await tester.tap(find.text('返回首页'));
-    await tester.pumpAndSettle();
-    expect(find.text('启动预览'), findsNothing);
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('version selection and simulated import synchronize with home', (
-    tester,
-  ) async {
-    final controller = await openPreview(tester);
-    await navigate(tester, '版本');
     await tapVisible(
       tester,
-      find.byKey(ValueKey('version-${demoVersions[1].id}')),
+      find.byKey(const ValueKey('close-launch-preview')),
     );
-    await navigate(tester, '首页');
-    expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('selected-version-label')))
-          .data,
-      demoVersions[1].label,
-    );
-    await navigate(tester, '版本');
-    await tapVisible(tester, find.byKey(const ValueKey('import-version')));
-    await tapVisible(tester, find.byKey(const ValueKey('add-demo-version')));
-    expect(controller.currentVersion.id, 'demo-import');
-    expect(controller.versions.length, demoVersions.length + 1);
-    await navigate(tester, '首页');
-    expect(
-      tester
-          .widget<Text>(find.byKey(const ValueKey('selected-version-label')))
-          .data,
-      '自定义版本',
-    );
-    expect(tester.takeException(), isNull);
-  });
-
-  testWidgets('resource choices survive navigation and worlds are browseable', (
-    tester,
-  ) async {
-    final controller = await openPreview(tester);
-    await navigate(tester, '资源');
-    await tapVisible(
-      tester,
-      find.byKey(const ValueKey('resource-toggle-clear-ui')),
-    );
-    expect(controller.enabledResourceIds, contains('clear-ui'));
-    await navigate(tester, '首页');
-    await navigate(tester, '资源');
-    expect(
-      tester
-          .widget<Switch>(
-            find.byKey(const ValueKey('resource-toggle-clear-ui')),
-          )
-          .value,
-      isTrue,
-    );
-    await tapVisible(tester, find.byKey(const ValueKey('segment-worlds')));
-    expect(find.text('海岛小屋'), findsOneWidget);
-    await tapVisible(tester, find.text('海岛小屋'));
-    expect(find.text('存档详情'), findsOneWidget);
+    await navigate(tester, '动态');
+    await tapVisible(tester, find.byKey(const ValueKey('segment-logs')));
+    expect(find.text('启动界面演示完成'), findsOneWidget);
+    expect(find.textContaining('未启动游戏'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets(
-    'server search, favorites, details and connect remain preview interactions',
+    'management synchronizes game and version back to the start page',
     (tester) async {
       final controller = await openPreview(tester);
-      await navigate(tester, '服务器');
-      await tester.enterText(
-        find.byKey(const ValueKey('server-search')),
-        '游乐场',
-      );
-      await tester.pumpAndSettle();
-      expect(find.byKey(const ValueKey('server-playground')), findsOneWidget);
-      expect(find.byKey(const ValueKey('server-archipelago')), findsNothing);
       await tapVisible(
         tester,
-        find.byKey(const ValueKey('favorite-server-playground')),
+        find.byKey(const ValueKey('manage-launch-target')),
       );
-      expect(controller.favoriteServerIds, contains('playground'));
-      await tapVisible(tester, find.text('像素游乐场'));
-      expect(find.text('服务器详情'), findsOneWidget);
-      expect(find.text('play.example.invalid:19132'), findsOneWidget);
       await tapVisible(
         tester,
-        find.byKey(const ValueKey('connect-server-demo')),
+        find.byKey(const ValueKey('version-bedrock-1-21-100')),
       );
-      expect(find.text('连接按钮已预览，未连接到任何服务器。'), findsOneWidget);
+      await navigate(tester, '启动');
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('selected-version-label')))
+            .data,
+        '1.21.100',
+      );
+      await navigate(tester, '管理');
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('game-minecraft-preview')),
+      );
+      expect(controller.currentVersion.id, 'bedrock-preview');
+      expect(
+        find.byKey(const ValueKey('version-bedrock-1-21-100')),
+        findsNothing,
+      );
+      await navigate(tester, '启动');
+      expect(
+        tester
+            .widget<Text>(find.byKey(const ValueKey('selected-version-label')))
+            .data,
+        '1.21.120.20',
+      );
       expect(tester.takeException(), isNull);
     },
   );
 
-  testWidgets('accounts switch and adding a nickname validates empty input', (
+  testWidgets('resetting preview status keeps the selected target', (
     tester,
   ) async {
     final controller = await openPreview(tester);
-    await navigate(tester, '我的');
-    await tapVisible(tester, find.byKey(const ValueKey('manage-accounts')));
-    await tapVisible(tester, find.byKey(const ValueKey('account-steve')));
-    expect(controller.activeAccount.id, 'steve');
-    await tapVisible(tester, find.byKey(const ValueKey('add-account')));
-    await tapVisible(
-      tester,
-      find.byKey(const ValueKey('confirm-demo-account')),
-    );
-    expect(controller.accounts.length, 2);
-    await tester.enterText(
-      find.byKey(const ValueKey('demo-account-name')),
-      '  方块旅行家  ',
-    );
-    await tapVisible(
-      tester,
-      find.byKey(const ValueKey('confirm-demo-account')),
-    );
-    expect(controller.activeAccount.name, '方块旅行家');
-    expect(find.byType(AlertDialog), findsNothing);
-    await tester.tap(find.byTooltip('关闭'));
+    controller.selectVersion('bedrock-1-21-100');
+    controller.previewLaunch();
     await tester.pumpAndSettle();
-    await navigate(tester, '首页');
-    expect(find.textContaining('方块旅行家'), findsOneWidget);
+    await navigate(tester, '管理');
+    await tapVisible(
+      tester,
+      find.byKey(const ValueKey('reset-preview-status')),
+    );
+    expect(controller.statusTitle, '未接入');
+    expect(controller.currentVersion.id, 'bedrock-1-21-100');
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('appearance changes are reflected in the same running preview', (
+  testWidgets('announcements open their own readable detail sheet', (
+    tester,
+  ) async {
+    await openPreview(tester);
+    await navigate(tester, '动态');
+    await tapVisible(tester, find.text(demoNews.first.title));
+    expect(find.text(demoNews.first.body), findsOneWidget);
+    await tester.tap(find.byTooltip('关闭'));
+    await tester.pumpAndSettle();
+    expect(find.text(demoNews.first.body), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
+    'update preview adds local feedback and does not claim online results',
+    (tester) async {
+      final controller = await openPreview(tester);
+      await navigate(tester, '动态');
+      await tapVisible(tester, find.byKey(const ValueKey('segment-updates')));
+      expect(find.textContaining(launcherPreviewVersion), findsWidgets);
+      await tapVisible(tester, find.byKey(const ValueKey('check-update')));
+      expect(controller.logs.first.title, '查看更新预览');
+      expect(controller.logs.first.detail, contains('未进行在线检查'));
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets(
+    'clearing session logs shows an empty state that survives navigation',
+    (tester) async {
+      final controller = await openPreview(tester);
+      controller.previewLaunch();
+      await tester.pumpAndSettle();
+      await navigate(tester, '动态');
+      await tapVisible(tester, find.byKey(const ValueKey('segment-logs')));
+      expect(find.text('启动界面演示完成'), findsOneWidget);
+      await tapVisible(tester, find.byKey(const ValueKey('clear-logs')));
+      expect(controller.logs, isEmpty);
+      expect(find.text('启动界面演示完成'), findsNothing);
+      await navigate(tester, '管理');
+      await navigate(tester, '动态');
+      await tapVisible(tester, find.byKey(const ValueKey('segment-logs')));
+      expect(controller.logs, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('appearance settings still update the current preview', (
     tester,
   ) async {
     final controller = await openPreview(tester);
-    await navigate(tester, '我的');
+    await navigate(tester, '设置');
     await tapVisible(tester, find.text('深色'));
     expect(controller.themeMode, ThemeMode.dark);
     expect(
@@ -228,44 +240,44 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('all pages and sheets fit a narrow screen with large text', (
-    tester,
-  ) async {
-    await openPreview(tester, size: const Size(320, 740), textScale: 2);
-    expect(tester.takeException(), isNull);
-    for (final label in ['版本', '资源', '服务器', '我的']) {
-      await navigate(tester, label);
-      expect(
-        tester.takeException(),
-        isNull,
-        reason: '$label must wrap at 2x text',
+  testWidgets(
+    'narrow screens and large text keep every page and activity tab readable',
+    (tester) async {
+      await openPreview(tester, size: const Size(320, 740), textScale: 2);
+      expect(tester.takeException(), isNull);
+      for (final label in ['管理', '动态', '设置']) {
+        await navigate(tester, label);
+        expect(tester.takeException(), isNull, reason: '$label at 2x text');
+        await tester.drag(
+          find.byType(Scrollable).first,
+          const Offset(0, -1100),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$label lower content');
+      }
+      await navigate(tester, '动态');
+      for (final tab in ['updates', 'logs', 'notices']) {
+        await tapVisible(tester, find.byKey(ValueKey('segment-$tab')));
+        expect(tester.takeException(), isNull, reason: 'activity $tab');
+      }
+      await navigate(tester, '启动');
+      await tapVisible(tester, find.byKey(const ValueKey('launch-button')));
+      expect(tester.takeException(), isNull);
+      await tapVisible(
+        tester,
+        find.byKey(const ValueKey('close-launch-preview')),
       );
-      final scrollable = find.byType(Scrollable).first;
-      await tester.drag(scrollable, const Offset(0, -1000));
-      await tester.pumpAndSettle();
-      expect(
-        tester.takeException(),
-        isNull,
-        reason: '$label lower content must fit',
-      );
-    }
-    await navigate(tester, '首页');
-    await tapVisible(tester, find.byKey(const ValueKey('launch-button')));
-    expect(tester.takeException(), isNull);
-    await tester.tap(find.byTooltip('关闭'));
-    await tester.pumpAndSettle();
-    await navigate(tester, '版本');
-    await tapVisible(tester, find.byKey(const ValueKey('import-version')));
-    expect(tester.takeException(), isNull);
-  });
+      expect(tester.takeException(), isNull);
+    },
+  );
 
-  testWidgets('injected state remains usable when the preview is removed', (
+  testWidgets('injected state is still usable when the preview is removed', (
     tester,
   ) async {
     final controller = await openPreview(tester);
     await tester.pumpWidget(const SizedBox.shrink());
-    controller.selectAccount('steve');
-    expect(controller.activeAccount.name, 'Steve');
+    controller.selectGame('minecraft-preview');
+    expect(controller.currentGame.id, 'minecraft-preview');
     expect(tester.takeException(), isNull);
   });
 }

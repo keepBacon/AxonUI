@@ -5,11 +5,11 @@ import '../flclash/motion.dart';
 import '../flclash/original_navigation_dock.dart';
 import '../flclash/theme.dart';
 import '../flclash/upstream_liquid_glass.dart';
+import 'activity_page.dart';
 import 'backdrop.dart';
-import 'home_versions.dart';
+import 'launch_pages.dart';
 import 'models.dart';
-import 'profile_appearance.dart';
-import 'resources_servers.dart';
+import 'settings_page.dart';
 
 /// A separate, entirely in-memory launcher UI.
 class LauncherUiPreviewApp extends StatefulWidget {
@@ -114,14 +114,13 @@ class _LauncherShellState extends State<_LauncherShell> {
   @override
   Widget build(BuildContext context) {
     final page = switch (_selected) {
-      0 => LauncherHomePage(
+      0 => LauncherStartPage(
         controller: widget.controller,
-        onNavigate: _navigate,
+        onManage: () => _navigate(1),
       ),
-      1 => LauncherVersionsPage(controller: widget.controller),
-      2 => LauncherResourcesPage(controller: widget.controller),
-      3 => LauncherServersPage(controller: widget.controller),
-      _ => LauncherProfilePage(controller: widget.controller),
+      1 => LauncherManagePage(controller: widget.controller),
+      2 => LauncherActivityPage(controller: widget.controller),
+      _ => LauncherSettingsPage(controller: widget.controller),
     };
     return Scaffold(
       backgroundColor: Colors.transparent,
@@ -148,24 +147,20 @@ class _LauncherShellState extends State<_LauncherShell> {
                     onSelected: _navigate,
                     destinations: const [
                       NavigationDockDestination(
-                        glyph: Icons.home_outlined,
-                        label: '首页',
+                        glyph: Icons.play_circle_outline_rounded,
+                        label: '启动',
                       ),
                       NavigationDockDestination(
-                        glyph: Icons.layers_outlined,
-                        label: '版本',
+                        glyph: Icons.tune_rounded,
+                        label: '管理',
                       ),
                       NavigationDockDestination(
-                        glyph: Icons.inventory_2_outlined,
-                        label: '资源',
+                        glyph: Icons.notifications_none_rounded,
+                        label: '动态',
                       ),
                       NavigationDockDestination(
-                        glyph: Icons.dns_outlined,
-                        label: '服务器',
-                      ),
-                      NavigationDockDestination(
-                        glyph: Icons.person_outline_rounded,
-                        label: '我的',
+                        glyph: Icons.settings_outlined,
+                        label: '设置',
                       ),
                     ],
                   ),

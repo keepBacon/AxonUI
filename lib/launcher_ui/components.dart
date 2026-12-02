@@ -4,7 +4,6 @@ import '../flclash/glass.dart';
 import '../flclash/motion.dart';
 import '../flclash/original_navigation_dock.dart';
 import '../flclash/theme.dart';
-import 'models.dart';
 
 class LauncherPage extends StatelessWidget {
   const LauncherPage({
@@ -220,46 +219,6 @@ class LauncherIconTile extends StatelessWidget {
       child: Icon(icon, size: size * .49, color: accent),
     );
   }
-}
-
-class LauncherAvatar extends StatelessWidget {
-  const LauncherAvatar({super.key, required this.account, this.size = 44});
-
-  final LauncherAccount account;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) => Semantics(
-    label: '${account.name} 的头像',
-    image: true,
-    child: Container(
-      width: size,
-      height: size,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(size * .33),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [
-            account.color.withValues(alpha: .2),
-            account.color.withValues(alpha: .45),
-          ],
-        ),
-        border: Border.all(color: Colors.white.withValues(alpha: .5)),
-      ),
-      child: ExcludeSemantics(
-        child: Text(
-          account.initials,
-          style: TextStyle(
-            fontSize: size * .42,
-            fontWeight: FontWeight.w800,
-            color: Theme.of(context).colorScheme.onSurface,
-          ),
-        ),
-      ),
-    ),
-  );
 }
 
 Future<void> showLauncherSheet(

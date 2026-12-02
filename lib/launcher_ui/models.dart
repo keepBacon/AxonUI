@@ -2,80 +2,30 @@ import 'package:flutter/material.dart';
 
 import '../flclash/theme.dart';
 
-/// Every record in this preview is a fixture, not a device or service result.
+const launcherPreviewVersion = '0.2.0';
+
+@immutable
+class LauncherGame {
+  const LauncherGame({
+    required this.id,
+    required this.title,
+    required this.edition,
+    required this.description,
+  });
+  final String id, title, edition, description;
+}
+
 @immutable
 class LauncherVersion {
   const LauncherVersion({
     required this.id,
+    required this.gameId,
     required this.label,
     required this.channel,
-    required this.description,
-    required this.size,
     this.isPreview = false,
   });
-
-  final String id, label, channel, description, size;
+  final String id, gameId, label, channel;
   final bool isPreview;
-}
-
-@immutable
-class LauncherAccount {
-  const LauncherAccount({
-    required this.id,
-    required this.name,
-    required this.subtitle,
-    required this.color,
-  });
-
-  final String id, name, subtitle;
-  final Color color;
-  String get initials => name.characters.take(1).toString().toUpperCase();
-}
-
-@immutable
-class LauncherResource {
-  const LauncherResource({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.size,
-    required this.category,
-    required this.color,
-  });
-
-  final String id, name, description, size, category;
-  final Color color;
-}
-
-@immutable
-class LauncherWorld {
-  const LauncherWorld({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.size,
-    required this.updated,
-    required this.color,
-  });
-
-  final String id, name, description, size, updated;
-  final Color color;
-}
-
-@immutable
-class LauncherServer {
-  const LauncherServer({
-    required this.id,
-    required this.name,
-    required this.description,
-    required this.address,
-    required this.category,
-    required this.population,
-    required this.color,
-  });
-
-  final String id, name, description, address, category, population;
-  final Color color;
 }
 
 @immutable
@@ -88,242 +38,219 @@ class LauncherNews {
     required this.date,
     required this.tag,
   });
-
   final String id, title, summary, body, date, tag;
+}
+
+enum LauncherLogLevel { info, success }
+
+@immutable
+class LauncherLogEntry {
+  const LauncherLogEntry({
+    required this.id,
+    required this.time,
+    required this.level,
+    required this.title,
+    required this.detail,
+  });
+  final int id;
+  final DateTime time;
+  final LauncherLogLevel level;
+  final String title, detail;
 }
 
 enum LauncherBackground { mist, aurora, dusk }
 
+/// Fixtures only. These entries are not installed-app or compatibility results.
+const demoGames = <LauncherGame>[
+  LauncherGame(
+    id: 'minecraft',
+    title: 'Minecraft',
+    edition: '国际基岩版',
+    description: '正式版目标 · 游戏条目示例',
+  ),
+  LauncherGame(
+    id: 'minecraft-preview',
+    title: 'Minecraft Preview',
+    edition: '预览版',
+    description: '预览版目标 · 游戏条目示例',
+  ),
+];
+
 const demoVersions = <LauncherVersion>[
   LauncherVersion(
     id: 'bedrock-1-21-111',
+    gameId: 'minecraft',
     label: '1.21.111',
     channel: '正式版',
-    description: 'Minecraft · Bedrock Edition',
-    size: '842 MB',
   ),
   LauncherVersion(
     id: 'bedrock-1-21-100',
+    gameId: 'minecraft',
     label: '1.21.100',
     channel: '正式版',
-    description: 'Minecraft · Bedrock Edition',
-    size: '816 MB',
   ),
   LauncherVersion(
     id: 'bedrock-preview',
+    gameId: 'minecraft-preview',
     label: '1.21.120.20',
     channel: '预览版',
-    description: 'Minecraft Preview · 界面示例',
-    size: '856 MB',
     isPreview: true,
-  ),
-];
-
-const demoResourcePacks = <LauncherResource>[
-  LauncherResource(
-    id: 'soft-pixels',
-    name: '柔和像素',
-    description: '让熟悉的方块，拥有更轻盈的色彩。',
-    size: '12.8 MB',
-    category: '材质包 · 16×',
-    color: Color(0xFF47A990),
-  ),
-  LauncherResource(
-    id: 'clear-ui',
-    name: '清透界面',
-    description: '简洁的物品栏与更清晰的界面层次。',
-    size: '4.2 MB',
-    category: '资源包 · UI',
-    color: Color(0xFF6284DF),
-  ),
-  LauncherResource(
-    id: 'evening-sky',
-    name: '暮色天空',
-    description: '把温柔的日落，带进每一次探索。',
-    size: '28.6 MB',
-    category: '资源包 · 天空',
-    color: Color(0xFFAE7CBD),
-  ),
-];
-
-const demoWorlds = <LauncherWorld>[
-  LauncherWorld(
-    id: 'island-home',
-    name: '海岛小屋',
-    description: '生存 · 一座属于自己的小岛',
-    size: '38.4 MB',
-    updated: '最近游玩 · 示例',
-    color: Color(0xFF4E9EA7),
-  ),
-  LauncherWorld(
-    id: 'cloud-city',
-    name: '云上之城',
-    description: '创造 · 在云端构建新的想象',
-    size: '62.1 MB',
-    updated: '存档预览 · 示例',
-    color: Color(0xFF8678C9),
-  ),
-];
-
-const demoServers = <LauncherServer>[
-  LauncherServer(
-    id: 'archipelago',
-    name: '群岛 · Archipelago',
-    description: '从一座小岛出发，和朋友一起创造更大的世界。',
-    address: 'islands.example.invalid:19132',
-    category: '生存 / 建造',
-    population: '128 / 500',
-    color: Color(0xFF4B9B9A),
-  ),
-  LauncherServer(
-    id: 'playground',
-    name: '像素游乐场',
-    description: '跑酷、小游戏与轻松的多人时光。',
-    address: 'play.example.invalid:19132',
-    category: '小游戏',
-    population: '64 / 200',
-    color: Color(0xFF9B79CB),
-  ),
-  LauncherServer(
-    id: 'atelier',
-    name: '方块工作室',
-    description: '分享灵感，建造下一座理想之城。',
-    address: 'build.example.invalid:19132',
-    category: '创造',
-    population: '23 / 100',
-    color: Color(0xFFCC9767),
   ),
 ];
 
 const demoNews = <LauncherNews>[
   LauncherNews(
-    id: 'welcome',
-    title: '新的起点，从 Matrix 开始',
-    summary: '你的版本、资源与世界，都在这里。',
+    id: 'preview-scope',
+    title: 'Matrix 界面预览',
+    summary: '启动、管理、动态与设置，各归其位。',
     body:
-        '欢迎来到 Matrix 启动器的界面预览。\n\n'
-        '首版围绕竖屏使用设计：顶部信息、中间卡片、底部导航。'
-        '你可以切换版本、浏览资源、查看服务器，并调整界面外观。\n\n'
-        '本页是公告样式示例，所有内容与数字均为演示数据。',
-    date: '公告示例',
-    tag: '欢迎',
+        '这一版以独立客户端的启动界面为中心。首页只呈现目标版本、状态和启动操作；'
+        '游戏选择与版本管理放在管理页，公告、更新和日志集中在动态页。\n\n'
+        '目前所有游戏条目和状态均为演示数据，未读取设备安装信息，也未与游戏建立连接。',
+    date: '预览说明',
+    tag: '公告',
   ),
   LauncherNews(
-    id: 'preview-notes',
-    title: '界面更新 · 01',
-    summary: '熟悉的玻璃质感，全新的启动器布局。',
+    id: 'session-state',
+    title: '关于预览中的状态',
+    summary: '选择与日志保留在本次运行内。',
     body:
-        '本次界面预览包含：\n\n'
-        '• 首页与版本选择\n• 材质、资源包和存档卡片\n'
-        '• 服务器收藏与详情\n• 示例账号切换\n• 主题、主色与背景设置\n\n'
-        '交互状态只在本次预览中保留。启动、导入、登录、下载和连接均未接入。',
-    date: '更新内容示例',
-    tag: '更新',
+        '切换游戏后，界面会自动选中对应的示例版本；切换版本会同步更新启动页。\n\n'
+        '启动按钮展示演示弹层，并记录本次 UI 操作。状态显示“预览完成”时，'
+        '仅表示界面演示结束，不代表游戏已经启动或接入成功。\n\n'
+        '退出后恢复初始状态。日志不包含设备、账号或真实游戏信息。',
+    date: '使用说明',
+    tag: '说明',
   ),
 ];
 
-/// Preview-only state. No storage, filesystem, network or platform services.
+const launcherReleaseNotes = <String>[
+  '首页精简为目标版本、接入状态和启动按钮。',
+  '新增独立的游戏选择、版本选择与状态管理页面。',
+  '公告、更新内容与本次会话日志集中到动态页。',
+  '保留 AxonUI 玻璃导航，以及主题、点缀色与背景设置。',
+];
+
+/// Pure preview state. No network, file access, package scan or native bridge.
 class LauncherPreviewController extends ChangeNotifier {
-  final List<LauncherVersion> _versions = List.of(demoVersions);
-  final List<LauncherAccount> _accounts = [
-    const LauncherAccount(
-      id: 'alex',
-      name: 'Alex',
-      subtitle: '示例账号 · 冒险家',
-      color: Color(0xFFDF9C6E),
-    ),
-    const LauncherAccount(
-      id: 'steve',
-      name: 'Steve',
-      subtitle: '示例账号 · 建造者',
-      color: Color(0xFF6B9DC6),
-    ),
-  ];
-  final Set<String> _enabledResourceIds = {'soft-pixels'};
-  final Set<String> _favoriteServerIds = {'archipelago'};
+  LauncherPreviewController() {
+    _appendLog(LauncherLogLevel.info, '界面预览已准备', '本次会话仅包含示例游戏与界面操作。');
+  }
+
+  String _selectedGameId = demoGames.first.id;
   String _selectedVersionId = demoVersions.first.id;
-  String _activeAccountId = 'alex';
+  int _launchPreviewCount = 0;
+  bool _previewComplete = false;
+  int _nextLogId = 0;
+  final List<LauncherLogEntry> _logs = [];
   ThemeMode _themeMode = ThemeMode.system;
   Color _accentColor = FlTokens.blue;
   int _glassLevel = 2;
   LauncherBackground _background = LauncherBackground.mist;
   bool _reduceMotion = false;
 
-  List<LauncherVersion> get versions => List.unmodifiable(_versions);
-  List<LauncherAccount> get accounts => List.unmodifiable(_accounts);
-  Set<String> get enabledResourceIds => Set.unmodifiable(_enabledResourceIds);
-  Set<String> get favoriteServerIds => Set.unmodifiable(_favoriteServerIds);
+  String get selectedGameId => _selectedGameId;
   String get selectedVersionId => _selectedVersionId;
-  String get activeAccountId => _activeAccountId;
+  LauncherGame get currentGame =>
+      demoGames.firstWhere((item) => item.id == _selectedGameId);
   LauncherVersion get currentVersion =>
-      _versions.firstWhere((item) => item.id == _selectedVersionId);
-  LauncherAccount get activeAccount =>
-      _accounts.firstWhere((item) => item.id == _activeAccountId);
+      demoVersions.firstWhere((item) => item.id == _selectedVersionId);
+  List<LauncherVersion> get availableVersions => List.unmodifiable(
+    demoVersions.where((item) => item.gameId == _selectedGameId),
+  );
+  List<LauncherVersion> get versions => List.unmodifiable(demoVersions);
+  int get launchPreviewCount => _launchPreviewCount;
+  String get statusTitle => _previewComplete ? '预览完成' : '未接入';
+  String get statusDescription =>
+      _previewComplete ? '界面演示已结束，未连接游戏。' : '演示模式，未与游戏建立连接。';
+  List<LauncherLogEntry> get logs => List.unmodifiable(_logs);
   ThemeMode get themeMode => _themeMode;
   Color get accentColor => _accentColor;
   int get glassLevel => _glassLevel;
   LauncherBackground get background => _background;
   bool get reduceMotion => _reduceMotion;
 
+  void selectGame(String id) {
+    if (id == _selectedGameId || !demoGames.any((item) => item.id == id)) {
+      return;
+    }
+    _selectedGameId = id;
+    _selectedVersionId = demoVersions
+        .firstWhere((item) => item.gameId == id)
+        .id;
+    _previewComplete = false;
+    _appendLog(
+      LauncherLogLevel.info,
+      '切换预览目标',
+      '${currentGame.title} · ${currentVersion.label}',
+    );
+    notifyListeners();
+  }
+
   void selectVersion(String id) {
-    if (id == _selectedVersionId || !_versions.any((item) => item.id == id)) {
+    if (id == _selectedVersionId ||
+        !availableVersions.any((item) => item.id == id)) {
       return;
     }
     _selectedVersionId = id;
+    _previewComplete = false;
+    _appendLog(
+      LauncherLogLevel.info,
+      '切换示例版本',
+      '${currentGame.title} · ${currentVersion.label}',
+    );
     notifyListeners();
   }
 
-  void addDemoVersion() {
-    const id = 'demo-import';
-    if (!_versions.any((item) => item.id == id)) {
-      _versions.add(
-        const LauncherVersion(
-          id: id,
-          label: '自定义版本',
-          channel: '导入示例',
-          description: '仅用于预览导入后的列表样式',
-          size: '示例文件',
-        ),
-      );
-    }
-    _selectedVersionId = id;
+  void previewLaunch() {
+    _launchPreviewCount++;
+    _previewComplete = true;
+    _appendLog(
+      LauncherLogLevel.info,
+      '确认预览目标',
+      '${currentGame.title} · ${currentVersion.label}',
+    );
+    _appendLog(
+      LauncherLogLevel.success,
+      '启动界面演示完成',
+      '仅显示 UI 反馈；未启动游戏、注入模块或建立网络连接。',
+    );
     notifyListeners();
   }
 
-  void selectAccount(String id) {
-    if (id == _activeAccountId || !_accounts.any((item) => item.id == id)) {
-      return;
-    }
-    _activeAccountId = id;
+  void resetPreviewStatus() {
+    _previewComplete = false;
+    _appendLog(LauncherLogLevel.info, '重置演示状态', '接入状态恢复为未接入。');
     notifyListeners();
   }
 
-  void addDemoAccount(String name) {
-    final trimmed = name.trim();
-    if (trimmed.isEmpty) return;
-    final id = 'demo-account-${_accounts.length}';
-    _accounts.add(
-      LauncherAccount(
-        id: id,
-        name: trimmed.characters.take(16).toString(),
-        subtitle: '示例账号 · 仅本次预览',
-        color: _accentColor,
+  void previewUpdateCheck() {
+    _appendLog(
+      LauncherLogLevel.info,
+      '查看更新预览',
+      '当前界面版本 $launcherPreviewVersion；本次操作未进行在线检查。',
+    );
+    notifyListeners();
+  }
+
+  void clearLogs() {
+    if (_logs.isEmpty) return;
+    _logs.clear();
+    notifyListeners();
+  }
+
+  void _appendLog(LauncherLogLevel level, String title, String detail) {
+    _logs.insert(
+      0,
+      LauncherLogEntry(
+        id: _nextLogId++,
+        time: DateTime.now(),
+        level: level,
+        title: title,
+        detail: detail,
       ),
     );
-    _activeAccountId = id;
-    notifyListeners();
-  }
-
-  void toggleResource(String id) {
-    if (!demoResourcePacks.any((item) => item.id == id)) return;
-    if (!_enabledResourceIds.remove(id)) _enabledResourceIds.add(id);
-    notifyListeners();
-  }
-
-  void toggleFavoriteServer(String id) {
-    if (!demoServers.any((item) => item.id == id)) return;
-    if (!_favoriteServerIds.remove(id)) _favoriteServerIds.add(id);
-    notifyListeners();
+    if (_logs.length > 200) _logs.removeRange(200, _logs.length);
   }
 
   void setThemeMode(ThemeMode value) {

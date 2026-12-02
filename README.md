@@ -17,9 +17,9 @@ GitHub Actions 运行静态分析、组件测试和 ARM64 Release APK 构建；�
 
 ## Matrix 启动器界面预览
 
-新增独立的 [启动器 UI](lib/launcher_ui/README.md)：竖屏顶部信息、玻璃卡片与底部导航，包含首页、游戏版本、资源与存档、服务器、账号与外观。仅使用演示数据和内存状态。
+独立的 [Matrix 客户端启动 UI 0.2.0](lib/launcher_ui/README.md) 使用竖屏、玻璃卡片与底部悬浮导航，分为「启动、管理、动态、设置」四页。启动页只显示当前游戏与版本、接入状态和启动按钮；管理页负责游戏与版本选择，动态页集中公告、更新与预览日志，设置页负责外观。
 
-入口：`lib/launcher_ui/main.dart`。可查看 [界面截图](docs/launcher-preview/README.md)；原有组件展示入口继续保留。
+入口：`lib/launcher_ui/main.dart`。界面只使用演示数据和内存状态，启动与更新操作均为预览反馈。可查看 [界面截图](docs/launcher-preview/README.md) 和 [参考项目分析](docs/launcher-reference-review.md)。专用工作流输出 `Matrix-UI-Preview-0.2.0-arm64.apk`；原有组件展示入口继续保留。
 
 ## 许可
 
