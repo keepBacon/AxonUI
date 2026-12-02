@@ -1,0 +1,119 @@
+name: Build Matrix Launcher UI APK
+
+on:
+  push:
+    branches: [feat/launcher-ui]
+    paths:
+      - 'lib/**'
+      - 'shaders/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - 'scripts/prepare_launcher_android.sh'
+      - 'scripts/install_android_ndk.sh'
+      - '.github/workflows/build-launcher-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: matrix-launcher-preview-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  LAUNCHER_VERSION: '0.1.0'
+  LAUNCHER_APP_ID: com.axon.matrixlauncher.preview
+  APK_NAME: Matrix-UI-Preview-0.1.0-arm64.apk
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.7'
+          channel: stable
+          cache: true
+          pub-cache: true
+      - name: Prepare UI-only Android host
+        run: |
+          flutter config --no-analytics
+          flutter create --platforms=android --android-language kotlin --org com.axon --project-name axon_flclash_flutter --no-pub .
+          bash scripts/prepare_launcher_android.sh
+          flutter pub get
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos
+      - name: Widget tests
+        run: flutter test --reporter expanded
+      - name: Install verified Android NDK
+        run: bash scripts/install_android_ndk.sh
+      - name: Build launcher ARM64 release APK
+        run: |
+          set -euo pipefail
+          flutter build apk --release \
+            --target lib/launcher_ui/main.dart \
+            --target-platform android-arm64 \
+            --build-name "$LAUNCHER_VERSION" \
+            --build-number "${{ github.run_number }}"
+          test -s build/app/outputs/flutter-apk/app-release.apk
+          mkdir -p launcher-dist
+          cp build/app/outputs/flutter-apk/app-release.apk "launcher-dist/$APK_NAME"
+      - name: Verify APK identity, architecture and signature
+        run: |
+          set -euo pipefail
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          BUILD_TOOLS_DIR="$(find "$SDK_ROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          APK_PATH="launcher-dist/$APK_NAME"
+          "$BUILD_TOOLS_DIR/aapt2" dump badging "$APK_PATH" > launcher-dist/APK-INFO.txt
+          "$BUILD_TOOLS_DIR/apksigner" verify --verbose --print-certs "$APK_PATH" > launcher-dist/SIGNATURE.txt
+          unzip -t "$APK_PATH" > /dev/null
+          grep -F "package: name='$LAUNCHER_APP_ID'" launcher-dist/APK-INFO.txt
+          grep -F "versionName='$LAUNCHER_VERSION'" launcher-dist/APK-INFO.txt
+          grep -F "application-label:'Matrix UI 预览'" launcher-dist/APK-INFO.txt
+          grep -F "native-code: 'arm64-v8a'" launcher-dist/APK-INFO.txt
+          if grep -q '^application-debuggable' launcher-dist/APK-INFO.txt; then
+            echo 'Expected a non-debuggable release-mode APK.' >&2
+            exit 1
+          fi
+          if grep -Eq "uses-permission.*android.permission.(INTERNET|READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|MANAGE_EXTERNAL_STORAGE)" launcher-dist/APK-INFO.txt; then
+            echo 'The UI-only preview must not request network or storage permissions.' >&2
+            exit 1
+          fi
+          python3 - <<'PY'
+          import os, pathlib, zipfile
+          apk = pathlib.Path('launcher-dist') / os.environ['APK_NAME']
+          with zipfile.ZipFile(apk) as archive:
+              names = archive.namelist()
+              assert 'lib/arm64-v8a/libapp.so' in names
+              assert 'lib/arm64-v8a/libflutter.so' in names
+              assert {name.split('/')[1] for name in names if name.startswith('lib/')} == {'arm64-v8a'}
+          pathlib.Path('launcher-dist/BUILD-INFO.txt').write_text(
+              'App: Matrix UI 预览\n'
+              f"Application ID: {os.environ['LAUNCHER_APP_ID']}\n"
+              f"Version: {os.environ['LAUNCHER_VERSION']}\n"
+              f"Build number: {os.environ['GITHUB_RUN_NUMBER']}\n"
+              f"Source commit: {os.environ['GITHUB_SHA']}\n"
+              f"Workflow run: {os.environ['GITHUB_RUN_ID']}\n"
+              'Entry point: lib/launcher_ui/main.dart\n'
+              'Mode: release\nABI: arm64-v8a\n'
+              'Signing: Flutter template debug key (preview distribution)\n'
+              'Scope: UI only; no game launch, account login or server connection.\n',
+              encoding='utf-8')
+          PY
+          (cd launcher-dist && sha256sum "$APK_NAME" > SHA256SUMS.txt)
+          cat launcher-dist/BUILD-INFO.txt
+          cat launcher-dist/SHA256SUMS.txt
+      - name: Upload launcher APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Matrix-UI-Preview-arm64-${{ github.run_number }}
+          path: launcher-dist/
+          if-no-files-found: error
+          retention-days: 30
+          compression-level: 0

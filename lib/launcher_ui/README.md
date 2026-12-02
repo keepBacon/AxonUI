@@ -35,7 +35,30 @@ flutter run -t lib/launcher_ui/main.dart
 
 `flutter run` 需要已配置的设备与平台宿主。仓库通过现有 `.github/workflows/build-apk.yml` 生成 Android 宿主；新检出目录尚无 `android/` 时，先按该工作流的 scaffold 步骤准备环境。
 
-现有组件展示入口仍是 `lib/main.dart`，现有 APK 工作流默认构建该入口。启动器使用独立的 `lib/launcher_ui/main.dart`；本次未构建或测试 Android APK。
+现有组件展示入口仍是 `lib/main.dart`，组件 APK 工作流默认构建该入口。启动器使用独立的 `lib/launcher_ui/main.dart` 与以下专用打包流程。
+
+### Android APK
+
+`.github/workflows/build-launcher-apk.yml` 在启动器分支的相关代码推送时构建，也支持手动运行。流程执行静态分析、全部 Widget 测试和 APK 元数据／签名验证。
+
+- 应用名：**Matrix UI 预览**
+- 独立包名：`com.axon.matrixlauncher.preview`
+- 版本：`0.1.0`，构建号使用工作流运行序号
+- 架构：`arm64-v8a`，Release 模式
+- 签名：Flutter 模板调试密钥，仅用于预览安装；不是正式发布签名
+- 产物：`Matrix-UI-Preview-0.1.0-arm64.apk`、SHA-256、构建信息及签名验证结果
+
+在已有 Android SDK／NDK 与 Java 17 的环境中可执行：
+
+```bash
+flutter create --platforms=android --android-language kotlin --org com.axon --project-name axon_flclash_flutter --no-pub .
+bash scripts/prepare_launcher_android.sh
+flutter pub get
+bash scripts/install_android_ndk.sh
+flutter build apk --release --target lib/launcher_ui/main.dart --target-platform android-arm64 --build-name 0.1.0 --build-number 1
+```
+
+启动器准备脚本只配置生成的 Android 宿主，保留纯 `FlutterActivity`，不接入组件展示页的持久化通道。不同运行器的调试签名可能不同，后续预览包若提示签名冲突，需先卸载原预览版再安装。
 
 ### 已执行检查
 
